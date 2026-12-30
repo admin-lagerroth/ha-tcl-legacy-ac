@@ -9,7 +9,7 @@ Status frame (BB 01 00 03 0F ..., 21 bytes):
   byte 8 : bits0-3 set-point - 16, bits4-6 fan (0 auto, 1 low, 2 medium, 3 high)
   byte 9 : bit2 health (bits 3 and 5: unknown features, preserved)
   byte 10: bit5 horizontal swing, bit6 vertical swing
-  byte 17-18: room temperature (raw / 374 = degF)
+  byte 17-18: room temperature, degC = ((byte 17 * 4 + bits 2-3 of byte 18) - 200) / 10
 Sleep and quiet (mute) are accepted by the unit but not reported back.
 
 Set frame (BB 00 01 03 1D ..., 35 bytes):
@@ -85,8 +85,9 @@ def parse_status(frame: bytes) -> AcState:
     if end < len(frame) and _xor(frame[:end]) != frame[end]:
         raise TclError(f"Bad checksum: {frame.hex()}")
     b7, b8, b9, b10 = frame[7], frame[8], frame[9], frame[10]
-    raw_room = (frame[17] << 8) | frame[18]
-    room = round(((raw_room / 374.0) - 32.0) / 1.8, 1) if raw_room else None
+    # The other bits of byte 18 are flags, not part of the temperature
+    raw_room = (frame[17] << 2) | ((frame[18] >> 2) & 0x03)
+    room = (raw_room - 200) / 10 if raw_room else None
     return AcState(
         power=bool(b7 & 0x10),
         mode=STATUS_MODE.get(b7 & 0x0F),
