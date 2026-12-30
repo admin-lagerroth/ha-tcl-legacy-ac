@@ -59,7 +59,7 @@ Status frame (`BB 01 00 03 0F …`, 21 bytes):
 | 8 | 0-3 set-point − 16, 4-6 fan (0 auto, 1 low, 2 medium, 3 high) |
 | 9 | 2 health |
 | 10 | 5 horizontal swing, 6 vertical swing |
-| 17-18 | room temperature, raw / 374 = °F |
+| 17-18 | room temperature, °C = ((byte 17 × 4 + bits 2-3 of byte 18) − 200) / 10 |
 
 Set frame (`BB 00 01 03 1D …`, 35 bytes):
 
