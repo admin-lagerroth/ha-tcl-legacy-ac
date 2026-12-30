@@ -16,10 +16,11 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo, format_mac
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import TclCoordinator
-from .const import DOMAIN, FAN_MODES, MAX_TEMP, MIN_TEMP
+from .const import DEFAULT_TEMPS, DOMAIN, FAN_MODES, MAX_TEMP, MIN_TEMP
 
 HA_TO_MODE = {
     HVACMode.COOL: "cool",
@@ -35,7 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddE
     async_add_entities([TclClimate(entry.runtime_data, entry)])
 
 
-class TclClimate(CoordinatorEntity[TclCoordinator], ClimateEntity):
+class TclClimate(CoordinatorEntity[TclCoordinator], RestoreEntity, ClimateEntity):
     _attr_has_entity_name = True
     _attr_name = None
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
@@ -65,6 +66,16 @@ class TclClimate(CoordinatorEntity[TclCoordinator], ClimateEntity):
             manufacturer="TCL",
             model="Air conditioner (BroadLink 0x4E2E module)",
         )
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the remembered set-points, unless the unit has already reported one."""
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_state()) is None:
+            return
+        for mode in DEFAULT_TEMPS:
+            temp = last.attributes.get(f"last_{mode}_temperature")
+            if isinstance(temp, int) and MIN_TEMP <= temp <= MAX_TEMP:
+                self.coordinator.last_temps.setdefault(mode, temp)
 
     @property
     def hvac_mode(self) -> HVACMode | None:
@@ -103,7 +114,10 @@ class TclClimate(CoordinatorEntity[TclCoordinator], ClimateEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         s = self.coordinator.data
-        return {"raw_status": s.raw} if s else {}
+        attrs: dict[str, Any] = {"raw_status": s.raw} if s else {}
+        for mode, temp in self.coordinator.last_temps.items():
+            attrs[f"last_{mode}_temperature"] = temp
+        return attrs
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         if hvac_mode == HVACMode.OFF:

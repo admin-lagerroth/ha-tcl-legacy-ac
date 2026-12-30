@@ -66,7 +66,7 @@ Set frame (`BB 00 01 03 1D …`, 35 bytes):
 | byte | bits |
 |---|---|
 | 7 | 2 power, 5 beep, 6 display, 7 eco |
-| 8 | 0-3 mode (cool 3, heat 1, dry 7, fan 2, auto 8), 4 health, 6 turbo, 7 quiet |
+| 8 | 0-3 mode (cool 3, heat 1, dry 2, fan 7, auto 8), 4 health, 6 turbo, 7 quiet |
 | 9 | `0xF0 \| (31 − set-point)` |
 | 10 | 0-2 fan (auto 0, low 2, medium 3, high 5), 3-5 = 7 vertical swing |
 | 11 | 3 horizontal swing |

@@ -10,7 +10,10 @@ MAX_TEMP = 31
 # Status frame (byte 7, bits 0-3) -> mode name
 STATUS_MODE = {1: "cool", 2: "fan_only", 3: "dry", 4: "heat", 5: "auto"}
 # Set frame (byte 8, bits 0-3) mode codes
-SET_MODE = {"cool": 0x03, "heat": 0x01, "dry": 0x07, "fan_only": 0x02, "auto": 0x08}
+SET_MODE = {"cool": 0x03, "heat": 0x01, "dry": 0x02, "fan_only": 0x07, "auto": 0x08}
+
+# Set-points used on a change to cool or heat, until one has been seen in that mode
+DEFAULT_TEMPS = {"cool": 24, "heat": 22}
 
 FAN_MODES = ["auto", "low", "medium", "high"]
 # Status frame fan value (byte 8, bits 4-6) -> fan mode
